@@ -29,7 +29,7 @@ try:
 except ImportError:
     THREADING_AVAILABLE = False
 
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 
 # Default settings. Don't edit these here, override them in the "magic_mapper_settings"
 # section of magic_mapper_config.json instead (see the Settings section of the README)
@@ -270,17 +270,16 @@ def send_ir_codeset_key(inputs):
     """
     codeset = inputs["codeset"]
     number = int(codeset[1:])
-    codes = [ord(codeset[0]), number >> 8, number & 0xFF, int(inputs["key"])]
-    endpoint = "luna://com.webos.service.mrcu/ir/sendUeiIrCmd"
-    payload = {
-        "sendIrCommand": "sendIrCode",
-        "zipIrCodes": "".join("0x%02x " % code for code in codes),
-        "zipIrCodeCount": len(codes),
-        "buttonState": 0,
-        "keyIndex": 0,
-        "changeByString": 0,
-    }
-    luna_send(endpoint, payload)
+    send_uei_ir_cmd("sendIrCode", [ord(codeset[0]), number >> 8, number & 0xFF, int(inputs["key"])])
+
+
+def send_zipir(inputs):
+    """Make the Magic Remote send the IR signal of a ZipIR blob, no codeset needed in the remote
+    Blobs come from utils/make_rc6_zipir.py or utils/decode_ir_codesets.py
+    Inputs: zipir (str, the blob in hexadecimal)
+    """
+    zipir = inputs["zipir"]
+    send_uei_ir_cmd("transferZipIr", [int(zipir[i:i + 2], 16) for i in range(0, len(zipir), 2)])
 
 
 def curl(inputs):
@@ -538,6 +537,7 @@ CONFIG_FUNCTIONS = (
     "play_media",
     "send_ir_command",
     "send_ir_codeset_key",
+    "send_zipir",
     "curl",
     "press_button",
     "send_cec_button",
@@ -548,6 +548,19 @@ CONFIG_FUNCTIONS = (
     "toggle_bluetooth",
     "show_display_info",
 )
+
+
+def send_uei_ir_cmd(command, codes):
+    """Ask the Magic Remote to send IR, codes is a list of bytes"""
+    payload = {
+        "sendIrCommand": command,
+        "zipIrCodes": "".join("0x%02x " % code for code in codes),
+        "zipIrCodeCount": len(codes),
+        "buttonState": 0,
+        "keyIndex": 0,
+        "changeByString": 0,
+    }
+    luna_send("luna://com.webos.service.mrcu/ir/sendUeiIrCmd", payload)
 
 
 def get_button_map():

@@ -21,6 +21,7 @@ The script has support to do the the following (default config button):
 - [Play a media URL](#play_media) in the TV's media player (not configured by default)
 - [Send IR commands](#send_ir_command) to a device configured by the Device Connector (ie have a shortcut key to toggle power on for an optical connected soundbar)
 - [Send any IR key of a configured device](#send_ir_codeset_key), even ones the TV doesn't offer (experimental)
+- [Send any RC-6 IR code](#send_zipir) through the Magic Remote (experimental)
 - [Curl a URL](#curl) (ie call a HomeAssistant webhook trigger URL with a payload)
 - [Simulate a button press](#press_button) (useful to send play and pause commands on remotes without these buttons, ie use "green" for play and "red" for pause)
 - [Disable a button](#disabling-a-button)
@@ -59,10 +60,10 @@ The script has support to do the the following (default config button):
 
 ```
 cd /home/root
-wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.5.0/magic_mapper.py
-wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.5.0/magic_mapper_config.json
+wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.6.0/magic_mapper.py
+wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.6.0/magic_mapper_config.json
 cd /var/lib/webosbrew/init.d
-wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.5.0/start_magic_mapper
+wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.6.0/start_magic_mapper
 chmod +x /var/lib/webosbrew/init.d/start_magic_mapper
 ```
 
@@ -75,8 +76,8 @@ Read the upgrade notes below for any changes you need to make, then download the
 
 ```
 /var/lib/webosbrew/init.d/start_magic_mapper stop
-wget -O /home/root/magic_mapper.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.5.0/magic_mapper.py
-wget -O /var/lib/webosbrew/init.d/start_magic_mapper https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.5.0/start_magic_mapper
+wget -O /home/root/magic_mapper.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.6.0/magic_mapper.py
+wget -O /var/lib/webosbrew/init.d/start_magic_mapper https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.6.0/start_magic_mapper
 chmod +x /var/lib/webosbrew/init.d/start_magic_mapper
 /var/lib/webosbrew/init.d/start_magic_mapper start
 ```
@@ -228,7 +229,7 @@ Use this to completely disable a button. Note this will not work if `"exclusive_
 If you wanted to replace the Amazon Prime button with Plex:
 
 - Get the Plex app id by copying the included list_apps.py script to the TV.
-  - `wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.5.0/list_apps.py`
+  - `wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.6.0/list_apps.py`
   - Run it with:
     - (C9/CX): `python list_apps.py`
     - (C1/C2+): `python3 list_apps.py`
@@ -467,14 +468,42 @@ Killing the python process (even with `kill -9`) will just cause it to be restar
 Two helpers in `utils/` run on the TV:
 
 ```
-wget -O /tmp/decode_ir_codesets.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.5.0/utils/decode_ir_codesets.py
-wget -O /tmp/ir_scan.sh https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.5.0/utils/ir_scan.sh
+wget -O /tmp/decode_ir_codesets.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.6.0/utils/decode_ir_codesets.py
+wget -O /tmp/ir_scan.sh https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.6.0/utils/ir_scan.sh
 ```
 
 - `decode_ir_codesets.py` shows the IR code each key sends, so if you know the code you want (ie from a phone IR blaster app or an online database), you can find its key:
   1. Run `ls-monitor > /tmp/ir.log 2>&1`, set up the device in the Device Connector (answer "No" to the power tests to see more codesets), then stop `ls-monitor` with Ctrl+C
   2. `python3 /tmp/decode_ir_codesets.py /tmp/ir.log` lists each codeset's keys with their protocol, address and command (RC-5, RC-6 and NEC are recognized, other protocols show raw timings). Only the codeset you end up choosing has all its keys listed, the others only show their power key.
 - `ir_scan.sh` sends a codeset's keys one by one so you can see what each does: `sh /tmp/ir_scan.sh M4105`. Point the remote at the device and wake it up first, sends do nothing while it sleeps.
+
+### send_zipir
+
+- EXPERIMENTAL: make the Magic Remote send any RC-6 code, even if no codeset has it and without setting up a device
+- The TV sends IR to the remote as ZipIR blobs, an undocumented UEI format. [make_rc6_zipir.py](#making-a-zipir-blob) generates one for an RC-6 code.
+- Inputs:
+  - zipir (string, default: none): The ZipIR blob in hexadecimal
+- Example (RC-6 address 0x04 command 0xc7):
+  ```
+  "alexa": {
+    "function": "send_zipir",
+    "inputs": {
+      "zipir": "030000004b1c1df168024d00010000000000000100021009000000000023ffff00000025000000ad93104a34ca6e0b03781bc61b48b25c72491b91d0e490002698144a6cddb3b79a741145"
+    }
+  },
+  ```
+
+#### Making a ZipIR blob
+
+`make_rc6_zipir.py` runs on the TV, next to `decode_ir_codesets.py` which it needs:
+
+```
+wget -O /tmp/decode_ir_codesets.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.6.0/utils/decode_ir_codesets.py
+wget -O /tmp/make_rc6_zipir.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.6.0/utils/make_rc6_zipir.py
+python3 /tmp/make_rc6_zipir.py 0x04 0xc7
+```
+
+It prints the `zipir` value to put in the config. The format isn't known, so it tweaks a known RC-6 blob until LG's decoder turns it into exactly the requested code: it takes from a few seconds to a few minutes, and only handles RC-6 mode 0. A blob captured with `ls-monitor` (the `zipIrCodes` of a `transferZipIr` call, without the `0x` and spaces) works too, whatever its protocol.
 
 ### curl
 
