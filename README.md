@@ -495,15 +495,14 @@ wget -O /tmp/ir_scan.sh https://raw.githubusercontent.com/andrewfraley/magic_map
 
 #### Making a ZipIR blob
 
-`make_rc6_zipir.py` runs on the TV, next to `decode_ir_codesets.py` which it needs:
+`make_rc6_zipir.py` runs on any computer with Python, or on the TV:
 
 ```
-wget -O /tmp/decode_ir_codesets.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.6.0/utils/decode_ir_codesets.py
 wget -O /tmp/make_rc6_zipir.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.6.0/utils/make_rc6_zipir.py
 python3 /tmp/make_rc6_zipir.py 0x04 0xc7
 ```
 
-It prints the `zipir` value to put in the config. The format isn't known, so it tweaks a known RC-6 blob until LG's decoder turns it into exactly the requested code: it takes from a few seconds to a few minutes, and only handles RC-6 mode 0. A blob captured with `ls-monitor` (the `zipIrCodes` of a `transferZipIr` call, without the `0x` and spaces) works too, whatever its protocol.
+It prints the `zipir` value to put in the config, instantly. It only handles RC-6 mode 0. A blob captured with `ls-monitor` (the `zipIrCodes` of a `transferZipIr` call, without the `0x` and spaces) works too, whatever its protocol.
 
 ### curl
 
