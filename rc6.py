@@ -24,7 +24,8 @@ ZipIR layout, as read by LG's decoder (libqs_zipir), all fields MSB first, from 
             the parts, each token an index in the phrases
 Then, at the byte given by header byte 29 (counted from byte 38), the key record:
   4 bits    0, 4 bits frames - 1, 3 bits make/repeat/break present, then their part indexes
-Header byte 35 is the length of everything from byte 38.
+Header byte 4 is the length of the whole blob (the remote ignores blobs where it's wrong),
+header byte 35 the length of everything from byte 38.
 """
 import binascii
 import sys
@@ -32,6 +33,7 @@ import sys
 HEADER = binascii.unhexlify(
     "030000004b1c1df168024d00010000000000000100021009000000000023ffff00000025000000")
 DATA_START = 38
+TOTAL_LENGTH_BYTE = 4
 KEY_OFFSET_BYTE = 29
 LENGTH_BYTE = 35
 CARRIER_PERIOD = 2777  # 36 kHz
@@ -136,6 +138,7 @@ def encode(timings):
     blob = bytearray(HEADER[:DATA_START]) + data
     blob[KEY_OFFSET_BYTE] = key_offset
     blob[LENGTH_BYTE] = len(data)
+    blob[TOTAL_LENGTH_BYTE] = len(blob)
     return bytes(blob)
 
 
