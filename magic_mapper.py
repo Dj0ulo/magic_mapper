@@ -29,7 +29,14 @@ try:
 except ImportError:
     THREADING_AVAILABLE = False
 
-VERSION = "1.6.0"
+# rc6.py sits next to this script, older installs only have magic_mapper.py
+try:
+    import rc6
+    RC6_AVAILABLE = True
+except ImportError:
+    RC6_AVAILABLE = False
+
+VERSION = "1.7.0"
 
 # Default settings. Don't edit these here, override them in the "magic_mapper_settings"
 # section of magic_mapper_config.json instead (see the Settings section of the README)
@@ -275,11 +282,23 @@ def send_ir_codeset_key(inputs):
 
 def send_zipir(inputs):
     """Make the Magic Remote send the IR signal of a ZipIR blob, no codeset needed in the remote
-    Blobs come from utils/make_rc6_zipir.py or utils/decode_ir_codesets.py
+    Blobs come from rc6.py or utils/decode_ir_codesets.py
     Inputs: zipir (str, the blob in hexadecimal)
     """
     zipir = inputs["zipir"]
     send_uei_ir_cmd("transferZipIr", [int(zipir[i:i + 2], 16) for i in range(0, len(zipir), 2)])
+
+
+def send_rc6(inputs):
+    """Make the Magic Remote send an RC-6 (mode 0) code, no codeset needed in the remote
+    Inputs: address, command (int, or str like "0x04")
+    """
+    if not RC6_AVAILABLE:
+        print("ERROR: send_rc6 needs rc6.py next to magic_mapper.py")
+        return
+    address, command = (value if isinstance(value, int) else int(value, 0)
+                        for value in (inputs["address"], inputs["command"]))
+    send_zipir({"zipir": rc6.zipir(address, command)})
 
 
 def curl(inputs):
@@ -538,6 +557,7 @@ CONFIG_FUNCTIONS = (
     "send_ir_command",
     "send_ir_codeset_key",
     "send_zipir",
+    "send_rc6",
     "curl",
     "press_button",
     "send_cec_button",

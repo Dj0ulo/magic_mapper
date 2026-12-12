@@ -1,6 +1,6 @@
 # Magic Mapper
 
-Remaps buttons on the LG Magic Remote. `magic_mapper.py` runs on rooted LG webOS TVs: it reads the remote's evdev input device, looks up the button in `magic_mapper_config.json`, and calls the configured function (mostly `luna-send` calls). `start_magic_mapper` is installed to `/var/lib/webosbrew/init.d/`, runs the script at boot in a restart loop, and logs to `/tmp/magic_mapper.log`. `list_apps.py` is a helper for finding app IDs.
+Remaps buttons on the LG Magic Remote. `magic_mapper.py` runs on rooted LG webOS TVs: it reads the remote's evdev input device, looks up the button in `magic_mapper_config.json`, and calls the configured function (mostly `luna-send` calls). `start_magic_mapper` is installed to `/var/lib/webosbrew/init.d/`, runs the script at boot in a restart loop, and logs to `/tmp/magic_mapper.log`. `list_apps.py` is a helper for finding app IDs. On the TV, these files live in `/home/root/magic_mapper/` (`utils/deploy.sh` uploads them). `rc6.py` is imported by `magic_mapper.py`, so it must stay importable on Python 2.7, and `magic_mapper.py` must keep working without it (`RC6_AVAILABLE`).
 
 Users should never need to edit `magic_mapper.py`. User-facing settings go in the `magic_mapper_settings` section of the config (see `apply_settings`), not in constants people edit.
 
@@ -42,6 +42,6 @@ The maintainer tests on real TVs (webOS 4 and webOS 7 at least).
 Every PR is a release: bump the version in the PR itself unless it only changes documentation (README, CLAUDE.md, `notes/`, comments). Use semver: patch for fixes, minor for new functions or settings, major for changes that break existing setups.
 
 - Bump `VERSION` in `magic_mapper.py`.
-- Bump the tag in the README install and upgrade `wget` URLs (all of them, including `list_apps.py`).
+- Bump the tag in the README install and upgrade `wget` URLs (all of them, including `rc6.py` and `list_apps.py`).
 - If anything breaks existing setups, add an "Upgrading to X" section to the README.
 - The maintainer creates the git tag and GitHub release.

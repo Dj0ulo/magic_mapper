@@ -1,10 +1,10 @@
-"""Build a ZipIR blob that makes the Magic Remote send an RC-6 (mode 0) code, for send_zipir
+"""Build a ZipIR blob that makes the Magic Remote send an RC-6 (mode 0) code, used by send_rc6
 
 Runs anywhere (Python 2.7 or 3), it doesn't need the TV.
 
-Usage: python3 make_rc6_zipir.py <address> <command>
-  ie   python3 make_rc6_zipir.py 0x04 0xc7
-Prints the zipir value to use in the config.
+Usage: python3 rc6.py <address> <command>
+  ie   python3 rc6.py 0x04 0xc7
+Prints the zipir value to use with send_zipir.
 
 ZipIR layout, as read by LG's decoder (libqs_zipir), all fields MSB first, from byte 38:
   4 bits    0
@@ -139,15 +139,23 @@ def encode(timings):
     return bytes(blob)
 
 
+def zipir(address, command):
+    """ZipIR blob, in hexadecimal, sending RC-6 mode 0 address/command"""
+    if not (0 <= address <= 0xff and 0 <= command <= 0xff):
+        raise ValueError("RC-6 address and command must be between 0 and 0xff")
+    return binascii.hexlify(encode(rc6_timings(address, command))).decode("ascii")
+
+
 def main():
     if len(sys.argv) != 3:
         print("Usage: python3 %s <address> <command>" % sys.argv[0])
         sys.exit(1)
     address, command = int(sys.argv[1], 0), int(sys.argv[2], 0)
-    if not (0 <= address <= 0xff and 0 <= command <= 0xff):
-        print("Address and command must be between 0 and 0xff")
+    try:
+        blob = zipir(address, command)
+    except ValueError as e:
+        print(str(e))
         sys.exit(1)
-    blob = binascii.hexlify(encode(rc6_timings(address, command))).decode("ascii")
     print("RC-6 address 0x%02x command 0x%02x, use this in send_zipir:" % (address, command))
     print('"zipir": "%s"' % blob)
 

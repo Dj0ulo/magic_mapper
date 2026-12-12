@@ -10,7 +10,8 @@
 # magic_mapper.py is restarted automatically if it exits, so use
 # "start_magic_mapper stop" to stop it rather than killing the python process.
 
-SCRIPT=/home/root/magic_mapper.py
+SCRIPT=/home/root/magic_mapper/magic_mapper.py
+[ -f "$SCRIPT" ] || SCRIPT=/home/root/magic_mapper.py  # installs before 1.7.0
 LOG=/tmp/magic_mapper.log
 PIDFILE=/tmp/magic_mapper.pid
 PYTHON_PIDFILE=/tmp/magic_mapper_python.pid
