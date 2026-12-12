@@ -15,21 +15,41 @@
         }
     },
     "disney": "disabled",
-    "rakuten": "disabled",
-    "lg_channels": "disabled",
-    "alexa": [
+    "rakuten": {
+        "function": "send_rc6",
+        "inputs": { "address": "0x10", "command": "0x52" }
+    },
+    "lg_channels": [
+        {
+            "function": "send_rc6",
+            "inputs": { "address": "0x14", "command": "0x3F" }
+        },
+        {
+            "function": "run_command",
+            "inputs": { "command": "luna-send -t 1 luna://com.webos.service.tvpower/power/powerOn '{\"reason\":\"remoteKey\"}'" }
+        },
         {
             "function": "run_command",
             "inputs": { "command": "/home/root/magic_mapper/govee.sh on" }
         },
         {
             "function": "send_rc6",
-            "inputs": { "address": "0x14", "command": "0x3F" }
-        },
+            "delay": 2,
+            "inputs": { "address": "0x10", "command": "0x52" }
+        }
+    ],
+    "alexa": [
         {
             "function": "send_rc6",
-            "delay": 2.9,
-            "inputs": { "address": "0x10", "command": "0x52" }
+            "inputs": { "address": "0x04", "command": "0x0C" }
+        },
+        {
+            "function": "run_command",
+            "inputs": { "command": "/home/root/magic_mapper/govee.sh off" }
+        },
+        {
+            "function": "run_command",
+            "inputs": { "command": "luna-send -t 1 luna://com.webos.service.tvpower/power/powerOff '{\"reason\":\"remoteKey\"}'" }
         }
     ]
 }
