@@ -8,7 +8,7 @@ import subprocess
 import json
 import fcntl
 
-# We need the socket library for send_tcp_command(), but this isn't always installed in WebOS
+# We need the socket library for send_tcp_command() and send_udp_command(), but this isn't always installed in WebOS
 try:
     import socket
     SOCKET_AVAILABLE = True
@@ -36,7 +36,7 @@ try:
 except ImportError:
     RC6_AVAILABLE = False
 
-VERSION = "1.7.0"
+VERSION = "1.8.0"
 
 # Default settings. Don't edit these here, override them in the "magic_mapper_settings"
 # section of magic_mapper_config.json instead (see the Settings section of the README)
@@ -448,6 +448,37 @@ def send_tcp_command(inputs):
     except Exception as e:
         print("ERROR: An unexpected error occurred in send_tcp_command: %s" % e)
 
+def send_udp_command(inputs):
+    """Send a UDP datagram to a specified IP address and port.
+    Inputs:
+        ip (str): The IP address of the target device.
+        port (int): The port number of the target device.
+        command (str or object): The payload, objects are sent as JSON.
+    """
+    if not SOCKET_AVAILABLE:
+        print("ERROR: socket library is not available, cannot use send_udp_command()")
+        return
+
+    ip = inputs.get("ip")
+    port = inputs.get("port")
+    command = inputs.get("command")
+    if not ip or not port or command is None:
+        print("ERROR: send_udp_command called with missing ip, port, or command")
+        return
+
+    if not isinstance(command, (str, type(u""))):
+        command = json.dumps(command)
+
+    print("Sending UDP command '%s' to %s:%s" % (command, ip, port))
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sock.sendto(command.encode("utf-8"), (str(ip), int(port)))
+    except socket.error as e:
+        print("ERROR: Could not send UDP command to %s:%s - %s" % (ip, port, e))
+    finally:
+        sock.close()
+
+
 def toggle_piccap(inputs):
     piccap_service = "luna://org.webosbrew.piccap.service"
     status = luna_send("%s/status" % piccap_service, {})
@@ -564,6 +595,7 @@ CONFIG_FUNCTIONS = (
     "set_dynamic_tone_mapping",
     "disabled",
     "send_tcp_command",
+    "send_udp_command",
     "toggle_piccap",
     "toggle_bluetooth",
     "show_display_info",

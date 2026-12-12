@@ -29,6 +29,7 @@ The script has support to do the the following (default config button):
 - [Send hdmi-cec key presses](#send_cec_button) (EXPERIMENTAL)
 - [Disable the Magic Remote mouse](#disable-mouse-experimental) (EXPERIMENTAL)
 - [Send a TCP command](#send_tcp_command) (not configured by default)
+- [Send a UDP command](#send_udp_command) (ie turn on Govee lights, not configured by default)
 - [Toggle PicCap](#toggle_piccap) (not configured by default)
 - [Toggle Bluetooth](#toggle_bluetooth) on/off (not configured by default)
 - [Show display info](#show_display_info) - resolution, refresh rate and HDR status (not configured by default)
@@ -61,11 +62,11 @@ The script has support to do the the following (default config button):
 ```
 mkdir -p /home/root/magic_mapper
 cd /home/root/magic_mapper
-wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.7.0/magic_mapper.py
-wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.7.0/rc6.py
-wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.7.0/magic_mapper_config.json
+wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.8.0/magic_mapper.py
+wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.8.0/rc6.py
+wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.8.0/magic_mapper_config.json
 cd /var/lib/webosbrew/init.d
-wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.7.0/start_magic_mapper
+wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.8.0/start_magic_mapper
 chmod +x /var/lib/webosbrew/init.d/start_magic_mapper
 ```
 
@@ -78,9 +79,9 @@ Read the upgrade notes below for any changes you need to make, then download the
 
 ```
 /var/lib/webosbrew/init.d/start_magic_mapper stop
-wget -O /home/root/magic_mapper/magic_mapper.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.7.0/magic_mapper.py
-wget -O /home/root/magic_mapper/rc6.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.7.0/rc6.py
-wget -O /var/lib/webosbrew/init.d/start_magic_mapper https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.7.0/start_magic_mapper
+wget -O /home/root/magic_mapper/magic_mapper.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.8.0/magic_mapper.py
+wget -O /home/root/magic_mapper/rc6.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.8.0/rc6.py
+wget -O /var/lib/webosbrew/init.d/start_magic_mapper https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.8.0/start_magic_mapper
 chmod +x /var/lib/webosbrew/init.d/start_magic_mapper
 /var/lib/webosbrew/init.d/start_magic_mapper start
 ```
@@ -243,7 +244,7 @@ Use this to completely disable a button. Note this will not work if `"exclusive_
 If you wanted to replace the Amazon Prime button with Plex:
 
 - Get the Plex app id by copying the included list_apps.py script to the TV.
-  - `wget -O /home/root/magic_mapper/list_apps.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.7.0/list_apps.py`
+  - `wget -O /home/root/magic_mapper/list_apps.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.8.0/list_apps.py`
   - Run it with:
     - (C9/CX): `python /home/root/magic_mapper/list_apps.py`
     - (C1/C2+): `python3 /home/root/magic_mapper/list_apps.py`
@@ -482,8 +483,8 @@ Killing the python process (even with `kill -9`) will just cause it to be restar
 Two helpers in `utils/` run on the TV:
 
 ```
-wget -O /tmp/decode_ir_codesets.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.7.0/utils/decode_ir_codesets.py
-wget -O /tmp/ir_scan.sh https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.7.0/utils/ir_scan.sh
+wget -O /tmp/decode_ir_codesets.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.8.0/utils/decode_ir_codesets.py
+wget -O /tmp/ir_scan.sh https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.8.0/utils/ir_scan.sh
 ```
 
 - `decode_ir_codesets.py` shows the IR code each key sends, so if you know the code you want (ie from a phone IR blaster app or an online database), you can find its key:
@@ -634,6 +635,25 @@ To disable the mouse, set `"block_mouse": true` in the [settings](#settings).  T
       "port": 55443,
       "command": "{\"id\":1,\"method\":\"toggle\",\"params\":[]}",
       "timeout": 10
+    }
+  }
+  ```
+
+### send_udp_command
+
+- Sends a UDP datagram to a specified IP address and port.
+- Inputs:
+  - **ip** (string, default: none): The IP address of the target device.
+  - **port** (integer, default: none): The port number of the target device.
+  - **command** (string or object, default: none): The payload to send. Objects are sent as JSON.
+- Example: turn on a Govee light (enable "LAN Control" for the device in the Govee Home app first, use `"value": 0` to turn it off)
+  ```json
+  "alexa": {
+    "function": "send_udp_command",
+    "inputs": {
+      "ip": "192.168.1.124",
+      "port": 4003,
+      "command": {"msg": {"cmd": "turn", "data": {"value": 1}}}
     }
   }
   ```
