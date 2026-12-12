@@ -1,0 +1,35 @@
+{
+    "magic_mapper_settings": {
+        "exclusive_mode": true
+    },
+    "netflix": {
+        "function": "launch_app",
+        "inputs": {
+            "app_id": "io.strem.tv"
+        }
+    },
+    "prime": {
+        "function": "launch_app",
+        "inputs": {
+            "app_id": "youtube.leanback.v4"
+        }
+    },
+    "disney": "disabled",
+    "rakuten": "disabled",
+    "lg_channels": "disabled",
+    "alexa": [
+        {
+            "function": "run_command",
+            "inputs": { "command": "/home/root/magic_mapper/govee.sh on" }
+        },
+        {
+            "function": "send_rc6",
+            "inputs": { "address": "0x14", "command": "0x3F" }
+        },
+        {
+            "function": "send_rc6",
+            "delay": 2.9,
+            "inputs": { "address": "0x10", "command": "0x52" }
+        }
+    ]
+}
