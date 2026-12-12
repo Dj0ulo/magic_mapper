@@ -59,10 +59,10 @@ The script has support to do the the following (default config button):
 
 ```
 cd /home/root
-wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.4.0/magic_mapper.py
-wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.4.0/magic_mapper_config.json
+wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.5.0/magic_mapper.py
+wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.5.0/magic_mapper_config.json
 cd /var/lib/webosbrew/init.d
-wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.4.0/start_magic_mapper
+wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.5.0/start_magic_mapper
 chmod +x /var/lib/webosbrew/init.d/start_magic_mapper
 ```
 
@@ -71,12 +71,12 @@ chmod +x /var/lib/webosbrew/init.d/start_magic_mapper
 
 ## Upgrading
 
-Read the upgrade notes below for any changes you need to make, then download the new magic_mapper.py and start_magic_mapper for the version you want (replace v1.4.0 below). Don't download magic_mapper_config.json again, your existing config keeps working.
+Read the upgrade notes below for any changes you need to make, then download the new magic_mapper.py and start_magic_mapper for the version you want (replace v1.5.0 below). Don't download magic_mapper_config.json again, your existing config keeps working.
 
 ```
 /var/lib/webosbrew/init.d/start_magic_mapper stop
-wget -O /home/root/magic_mapper.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.4.0/magic_mapper.py
-wget -O /var/lib/webosbrew/init.d/start_magic_mapper https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.4.0/start_magic_mapper
+wget -O /home/root/magic_mapper.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.5.0/magic_mapper.py
+wget -O /var/lib/webosbrew/init.d/start_magic_mapper https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.5.0/start_magic_mapper
 chmod +x /var/lib/webosbrew/init.d/start_magic_mapper
 /var/lib/webosbrew/init.d/start_magic_mapper start
 ```
@@ -187,7 +187,26 @@ The map for a button can be a dictionary (as mentioned above), or a list of dict
         }
     ],
 ```
-The dictionary approach can be used to perform more than one operations in response to the keypress.
+The list approach can be used to perform more than one operation in response to the keypress. The matching entries run in order, and each entry can have an optional `"delay"`: the number of seconds (decimals allowed) to wait before running it. e.g. open Netflix, wait 5 seconds for it to load, then press OK to pick the first profile:
+```
+    "red": [
+        {
+            "function": "launch_app",
+            "inputs": {
+                "app_id": "netflix"
+            }
+        },
+        {
+            "function": "press_button",
+            "delay": 5,
+            "inputs": {
+                "button": "ok"
+            }
+        }
+    ],
+```
+While a delayed list runs, the other buttons keep working.
+
 If none of the entries matched because of the appId restriction, the keypress will be passed to the os. If you want to block it for other non-matching apps, add an entry like below:
 ```
 {
@@ -209,7 +228,7 @@ Use this to completely disable a button. Note this will not work if `"exclusive_
 If you wanted to replace the Amazon Prime button with Plex:
 
 - Get the Plex app id by copying the included list_apps.py script to the TV.
-  - `wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.4.0/list_apps.py`
+  - `wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.5.0/list_apps.py`
   - Run it with:
     - (C9/CX): `python list_apps.py`
     - (C1/C2+): `python3 list_apps.py`
@@ -448,8 +467,8 @@ Killing the python process (even with `kill -9`) will just cause it to be restar
 Two helpers in `utils/` run on the TV:
 
 ```
-wget -O /tmp/decode_ir_codesets.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.4.0/utils/decode_ir_codesets.py
-wget -O /tmp/ir_scan.sh https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.4.0/utils/ir_scan.sh
+wget -O /tmp/decode_ir_codesets.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.5.0/utils/decode_ir_codesets.py
+wget -O /tmp/ir_scan.sh https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.5.0/utils/ir_scan.sh
 ```
 
 - `decode_ir_codesets.py` shows the IR code each key sends, so if you know the code you want (ie from a phone IR blaster app or an online database), you can find its key:

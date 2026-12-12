@@ -22,7 +22,14 @@ try:
 except ImportError:
     SELECT_AVAILABLE = False
 
-VERSION = "1.4.0"
+# threading lets delayed actions run without freezing the remote, fall back to running them inline
+try:
+    import threading
+    THREADING_AVAILABLE = True
+except ImportError:
+    THREADING_AVAILABLE = False
+
+VERSION = "1.5.0"
 
 # Default settings. Don't edit these here, override them in the "magic_mapper_settings"
 # section of magic_mapper_config.json instead (see the Settings section of the README)
@@ -576,6 +583,8 @@ def validate_button_map(button_map):
                 problems.append("unknown function '%s'" % action.get("function"))
             elif not isinstance(action.get("inputs", {}), dict):
                 problems.append("inputs for '%s' must be a dict" % action["function"])
+            elif not is_valid_delay(action.get("delay", 0)):
+                problems.append("delay for '%s' must be a number of seconds >= 0" % action["function"])
         if not action_list:
             problems.append("the list of actions is empty")
 
@@ -628,10 +637,33 @@ def fire_event_one(action):
     inputs = action.get("inputs", {})
     globals()[func_name](inputs)
 
-def fire_events(actions):
-    """Execute the function(s) configured for the button"""
+def fire_events(actions, key):
+    """Execute the function(s) configured for the button, waiting each action's delay before it"""
     for action in actions:
-        fire_event_one(action)
+        delay = action.get("delay", 0)
+        if delay:
+            print("Waiting %s seconds before %s" % (delay, action["function"]))
+            time.sleep(delay)
+        # Don't let one failing action stop the others or kill the script
+        try:
+            fire_event_one(action)
+        except Exception:
+            print("ERROR: action %s for button %s failed" % (action["function"], key))
+            traceback.print_exc()
+
+
+def start_events(actions, key):
+    """Run the actions in the background when they have delays, so other buttons keep working meanwhile"""
+    if THREADING_AVAILABLE and [action for action in actions if action.get("delay")]:
+        thread = threading.Thread(target=fire_events, args=(actions, key))
+        thread.daemon = True
+        thread.start()
+    else:
+        fire_events(actions, key)
+
+
+def is_valid_delay(delay):
+    return isinstance(delay, (int, float)) and not isinstance(delay, bool) and delay >= 0
 
 
 def luna_send(endpoint, payload):
@@ -1077,12 +1109,7 @@ def handle_event(event, input_format, source, button_map, buttons_waiting, outpu
         else:
             print("%s button up (device: %s)" % (key, source["name"]))
             print("firing event(s) for code: %s button: %s" % (code, key))
-            # Don't let one failing action kill the script
-            try:
-                fire_events(actions)
-            except Exception:
-                print("ERROR: action for button %s failed" % key)
-                traceback.print_exc()
+            start_events(actions, key)
         if wait_key in buttons_waiting:
             del buttons_waiting[wait_key]
 
