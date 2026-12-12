@@ -479,6 +479,29 @@ def send_udp_command(inputs):
         sock.close()
 
 
+def run_command(inputs):
+    """Run a shell command on the TV and log its output.
+    Inputs:
+        command (str): The command line, run with /bin/sh.
+    """
+    command = inputs.get("command")
+    if not command:
+        print("ERROR: run_command called without a command")
+        return
+
+    print("Running command: %s" % command)
+    try:
+        output = subprocess.check_output(command, shell=True, stderr=subprocess.STDOUT)
+    except subprocess.CalledProcessError as error:
+        print("WARNING: command failed with exit code %s: %s" % (error.returncode, error.output.decode("utf-8", "replace")))
+        return
+    except (OSError, IOError) as error:
+        print("ERROR: could not run command: %s" % error)
+        return
+    if output:
+        print("Command output: %s" % output.decode("utf-8", "replace"))
+
+
 def toggle_piccap(inputs):
     piccap_service = "luna://org.webosbrew.piccap.service"
     status = luna_send("%s/status" % piccap_service, {})
@@ -596,6 +619,7 @@ CONFIG_FUNCTIONS = (
     "disabled",
     "send_tcp_command",
     "send_udp_command",
+    "run_command",
     "toggle_piccap",
     "toggle_bluetooth",
     "show_display_info",

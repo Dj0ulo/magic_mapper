@@ -30,6 +30,7 @@ The script has support to do the the following (default config button):
 - [Disable the Magic Remote mouse](#disable-mouse-experimental) (EXPERIMENTAL)
 - [Send a TCP command](#send_tcp_command) (not configured by default)
 - [Send a UDP command](#send_udp_command) (ie turn on Govee lights, not configured by default)
+- [Run a shell command](#run_command) on the TV (not configured by default)
 - [Toggle PicCap](#toggle_piccap) (not configured by default)
 - [Toggle Bluetooth](#toggle_bluetooth) on/off (not configured by default)
 - [Show display info](#show_display_info) - resolution, refresh rate and HDR status (not configured by default)
@@ -654,6 +655,22 @@ To disable the mouse, set `"block_mouse": true` in the [settings](#settings).  T
       "ip": "192.168.1.124",
       "port": 4003,
       "command": {"msg": {"cmd": "turn", "data": {"value": 1}}}
+    }
+  }
+  ```
+
+### run_command
+
+- Runs a shell command on the TV (with `/bin/sh`, so pipes and redirections work) and writes its output to the log.
+- Other buttons wait for the command to finish, so run long commands in the background with `> /dev/null 2>&1 &`.
+- Inputs:
+  - **command** (string, default: none): The command line to run.
+- Example:
+  ```json
+  "alexa": {
+    "function": "run_command",
+    "inputs": {
+      "command": "/home/root/govee_on.sh"
     }
   }
   ```
