@@ -20,6 +20,7 @@ The script has support to do the the following (default config button):
 - [Launch an app](#launch_app) (not configured by default)
 - [Play a media URL](#play_media) in the TV's media player (not configured by default)
 - [Send IR commands](#send_ir_command) to a device configured by the Device Connector (ie have a shortcut key to toggle power on for an optical connected soundbar)
+- [Send any IR key of a configured device](#send_ir_codeset_key), even ones the TV doesn't offer (experimental)
 - [Curl a URL](#curl) (ie call a HomeAssistant webhook trigger URL with a payload)
 - [Simulate a button press](#press_button) (useful to send play and pause commands on remotes without these buttons, ie use "green" for play and "red" for pause)
 - [Disable a button](#disabling-a-button)
@@ -58,10 +59,10 @@ The script has support to do the the following (default config button):
 
 ```
 cd /home/root
-wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.3.0/magic_mapper.py
-wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.3.0/magic_mapper_config.json
+wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.4.0/magic_mapper.py
+wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.4.0/magic_mapper_config.json
 cd /var/lib/webosbrew/init.d
-wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.3.0/start_magic_mapper
+wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.4.0/start_magic_mapper
 chmod +x /var/lib/webosbrew/init.d/start_magic_mapper
 ```
 
@@ -70,12 +71,12 @@ chmod +x /var/lib/webosbrew/init.d/start_magic_mapper
 
 ## Upgrading
 
-Read the upgrade notes below for any changes you need to make, then download the new magic_mapper.py and start_magic_mapper for the version you want (replace v1.3.0 below). Don't download magic_mapper_config.json again, your existing config keeps working.
+Read the upgrade notes below for any changes you need to make, then download the new magic_mapper.py and start_magic_mapper for the version you want (replace v1.4.0 below). Don't download magic_mapper_config.json again, your existing config keeps working.
 
 ```
 /var/lib/webosbrew/init.d/start_magic_mapper stop
-wget -O /home/root/magic_mapper.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.3.0/magic_mapper.py
-wget -O /var/lib/webosbrew/init.d/start_magic_mapper https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.3.0/start_magic_mapper
+wget -O /home/root/magic_mapper.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.4.0/magic_mapper.py
+wget -O /var/lib/webosbrew/init.d/start_magic_mapper https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.4.0/start_magic_mapper
 chmod +x /var/lib/webosbrew/init.d/start_magic_mapper
 /var/lib/webosbrew/init.d/start_magic_mapper start
 ```
@@ -208,7 +209,7 @@ Use this to completely disable a button. Note this will not work if `"exclusive_
 If you wanted to replace the Amazon Prime button with Plex:
 
 - Get the Plex app id by copying the included list_apps.py script to the TV.
-  - `wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.3.0/list_apps.py`
+  - `wget https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.4.0/list_apps.py`
   - Run it with:
     - (C9/CX): `python list_apps.py`
     - (C1/C2+): `python3 list_apps.py`
@@ -421,6 +422,40 @@ Killing the python process (even with `kill -9`) will just cause it to be restar
     - "IR_KEY_INPUT"
     - "IR_KEY_REW"
     - "IR_KEY_FF"
+
+### send_ir_codeset_key
+
+- EXPERIMENTAL: send any key of a device set up in the TV's Device Connector, including keys the TV doesn't offer (see [send_ir_command](#send_ir_command) for the usual ones)
+- The TV controls devices with UEI codesets (ie `M4105`, a Philips audio device), stored in the Magic Remote once the device is set up. A codeset holds more keys than the TV uses, this sends any of them by number.
+- Inputs:
+  - codeset (string, default: none): The codeset of the device, ie "M4105"
+  - key (int, default: none): The UEI key number in that codeset
+- Finding the codeset: run `luna-send -n 1 luna://com.webos.service.mrcu/ir/getCurrentSavedCodeSetId '{}'` on the TV (use `-t 1` on webOS 10+). `"0x4d 0x10 0x09"` is the letter `M` (`0x4d`) followed by 4105 (`0x1009`), so `M4105`.
+- Known keys: 1 is power, 6 volume up, 7 volume down. Other numbers depend on the codeset, see [Finding a key](#finding-a-key).
+- Example (Philips home theater, RC-6 command 0x52):
+  ```
+  "alexa": {
+    "function": "send_ir_codeset_key",
+    "inputs": {
+      "codeset": "M4105",
+      "key": 19
+    }
+  },
+  ```
+
+#### Finding a key
+
+Two helpers in `utils/` run on the TV:
+
+```
+wget -O /tmp/decode_ir_codesets.py https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.4.0/utils/decode_ir_codesets.py
+wget -O /tmp/ir_scan.sh https://raw.githubusercontent.com/andrewfraley/magic_mapper/v1.4.0/utils/ir_scan.sh
+```
+
+- `decode_ir_codesets.py` shows the IR code each key sends, so if you know the code you want (ie from a phone IR blaster app or an online database), you can find its key:
+  1. Run `ls-monitor > /tmp/ir.log 2>&1`, set up the device in the Device Connector (answer "No" to the power tests to see more codesets), then stop `ls-monitor` with Ctrl+C
+  2. `python3 /tmp/decode_ir_codesets.py /tmp/ir.log` lists each codeset's keys with their protocol, address and command (RC-5, RC-6 and NEC are recognized, other protocols show raw timings). Only the codeset you end up choosing has all its keys listed, the others only show their power key.
+- `ir_scan.sh` sends a codeset's keys one by one so you can see what each does: `sh /tmp/ir_scan.sh M4105`. Point the remote at the device and wake it up first, sends do nothing while it sleeps.
 
 ### curl
 

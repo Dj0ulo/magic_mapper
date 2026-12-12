@@ -22,7 +22,7 @@ try:
 except ImportError:
     SELECT_AVAILABLE = False
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 
 # Default settings. Don't edit these here, override them in the "magic_mapper_settings"
 # section of magic_mapper_config.json instead (see the Settings section of the README)
@@ -252,6 +252,26 @@ def send_ir_command(inputs):
         "buttonState": "single",
         "connectedInput": tv_input,
         "deviceType": device_type,
+    }
+    luna_send(endpoint, payload)
+
+
+def send_ir_codeset_key(inputs):
+    """Send any key of a UEI codeset stored in the Magic Remote, including keys the TV doesn't expose
+    The codeset is stored in the remote when a device is set up in the Device Connector
+    Inputs: codeset (str, ie "M4105"), key (int, the UEI key number)
+    """
+    codeset = inputs["codeset"]
+    number = int(codeset[1:])
+    codes = [ord(codeset[0]), number >> 8, number & 0xFF, int(inputs["key"])]
+    endpoint = "luna://com.webos.service.mrcu/ir/sendUeiIrCmd"
+    payload = {
+        "sendIrCommand": "sendIrCode",
+        "zipIrCodes": "".join("0x%02x " % code for code in codes),
+        "zipIrCodeCount": len(codes),
+        "buttonState": 0,
+        "keyIndex": 0,
+        "changeByString": 0,
     }
     luna_send(endpoint, payload)
 
@@ -510,6 +530,7 @@ CONFIG_FUNCTIONS = (
     "launch_app",
     "play_media",
     "send_ir_command",
+    "send_ir_codeset_key",
     "curl",
     "press_button",
     "send_cec_button",
